@@ -52,4 +52,12 @@ public class SupplierController extends BaseController {
         return toAjax(supplierService.updateSupplier(supplier));
     }
 
+    /**
+     * 删除供应商
+     */
+    @DeleteMapping("/deleteSupplierBySupplierIds/{supplierIds}")
+    public AjaxResult deleteSupplierBySupplierIds(@PathVariable Long[] supplierIds) {
+        return toAjax(supplierService.deleteSupplierBySupplierIds(supplierIds));
+    }
+
 }

@@ -35,21 +35,21 @@
       </div>
       <table class="w-full text-sm">
         <thead class="bg-gray-50">
-          <tr>
-            <th class="px-3 py-3 text-center font-medium text-gray-600">菜单名称</th>
-            <th class="w-[100px] px-3 py-3 text-center font-medium text-gray-600">图标</th>
-            <th class="w-[100px] px-3 py-3 text-center font-medium text-gray-600">排序</th>
-            <th class="px-3 py-3 text-center font-medium text-gray-600">组件路径</th>
-            <th class="w-[200px] px-3 py-3 text-center font-medium text-gray-600">操作</th>
-          </tr>
+        <tr>
+          <th class="px-3 py-3 text-center font-medium text-gray-600">菜单名称</th>
+          <th class="w-[100px] px-3 py-3 text-center font-medium text-gray-600">图标</th>
+          <th class="w-[100px] px-3 py-3 text-center font-medium text-gray-600">排序</th>
+          <th class="px-3 py-3 text-center font-medium text-gray-600">组件路径</th>
+          <th class="w-[200px] px-3 py-3 text-center font-medium text-gray-600">操作</th>
+        </tr>
         </thead>
         <tbody>
-          <template v-for="row in menuList" :key="row.menuId">
-            <MenuTreeRow :row="row" :depth="0" @update="handleUpdate" @delete="handleDelete"/>
-          </template>
-          <tr v-if="menuList.length === 0">
-            <td colspan="5" class="px-3 py-12 text-center text-gray-400">暂无数据</td>
-          </tr>
+        <template v-for="row in menuList" :key="row.menuId">
+          <MenuTreeRow :row="row" :depth="0" @update="handleUpdate" @delete="handleDelete"/>
+        </template>
+        <tr v-if="menuList.length === 0">
+          <td colspan="5" class="px-3 py-12 text-center text-gray-400">暂无数据</td>
+        </tr>
         </tbody>
       </table>
     </div>
@@ -114,7 +114,7 @@
           </div>
 
           <!-- 路由地址 (仅菜单类型) -->
-          <div v-if="form.menuType === 'C'" class="flex items-start gap-2">
+          <div class="flex items-start gap-2">
             <label class="w-[72px] pt-2 text-sm text-gray-600 text-right flex-shrink-0">路由地址</label>
             <div class="flex-1">
               <input v-model="form.path" placeholder="请输入路由地址" class="w-full h-9 px-3 rounded-lg border border-gray-300 text-sm outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/20"/>

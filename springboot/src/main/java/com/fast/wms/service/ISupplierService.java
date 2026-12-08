@@ -36,4 +36,11 @@ public interface ISupplierService {
      * @return 是否修改成功
      */
     int updateSupplier(Supplier supplier);
+
+    /**
+     * 删除供应商
+     * @param supplierIds 供应商ID数组
+     * @return 是否删除成功
+     */
+    int deleteSupplierBySupplierIds(Long[] supplierIds);
 }

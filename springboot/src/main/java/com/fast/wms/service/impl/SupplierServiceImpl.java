@@ -9,6 +9,8 @@ import com.fast.wms.service.ISupplierService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
+import java.util.Arrays;
+
 /**
  * 供应商 业务实现类
  */
@@ -85,6 +87,16 @@ public class SupplierServiceImpl implements ISupplierService {
         supplier.setUpdateBy(SecurityUtils.getLoginUser().getUsername());
 
         return supplierMapper.updateById(supplier);
+    }
+
+    /**
+     * 删除供应商
+     * @param supplierIds 供应商ID数组
+     * @return 是否删除成功
+     */
+    @Override
+    public int deleteSupplierBySupplierIds(Long[] supplierIds) {
+        return supplierMapper.deleteBatchIds(Arrays.asList(supplierIds));
     }
 
 }
