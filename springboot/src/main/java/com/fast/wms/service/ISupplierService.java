@@ -15,4 +15,11 @@ public interface ISupplierService {
      * @return 分页结果
      */
     Page<Supplier> selectSupplierList(Page<Supplier> page, Supplier supplier);
+
+    /**
+     * 根据供应商ID查询供应商信息
+     * @param supplierId 供应商ID
+     * @return 供应商信息
+     */
+    Supplier selectSupplierBySupplierId(Long supplierId);
 }

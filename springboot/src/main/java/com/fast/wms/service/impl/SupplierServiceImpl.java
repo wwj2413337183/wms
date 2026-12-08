@@ -26,4 +26,14 @@ public class SupplierServiceImpl implements ISupplierService {
         return supplierMapper.selectSupplierList(page, supplier);
     }
 
+    /**
+     * 根据供应商ID查询供应商信息
+     * @param supplierId 供应商ID
+     * @return 供应商信息
+     */
+    @Override
+    public Supplier selectSupplierBySupplierId(Long supplierId) {
+        return supplierMapper.selectById(supplierId);
+    }
+
 }
