@@ -5,7 +5,7 @@
       <!-- Logo -->
       <div class="flex items-center flex-shrink-0 min-w-[200px]">
         <img :src="logo" alt="" class="w-9 h-9 mr-2.5 drop-shadow-sm">
-        <span class="font-bold text-xl tracking-wide bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-light)] bg-clip-text text-transparent">后台管理端</span>
+        <span class="font-bold text-xl tracking-wide bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-light)] bg-clip-text text-transparent">智能仓储wms系统</span>
       </div>
 
       <!-- 水平菜单 -->
