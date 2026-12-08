@@ -1,8 +1,18 @@
 package com.fast.wms.service;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fast.wms.domain.Supplier;
+
 /**
  * 供应商 service接口
  */
 public interface ISupplierService {
 
+    /**
+     * 分页查询供应商列表
+     * @param page 分页对象
+     * @param supplier 查询参数
+     * @return 分页结果
+     */
+    Page<Supplier> selectSupplierList(Page<Supplier> page, Supplier supplier);
 }

@@ -19,5 +19,30 @@
         <result property="remark" column="remark"/>
     </resultMap>
 
+    <!--分页查询供应商列表-->
+    <select id="selectSupplierList" resultMap="SupplierResult">
+        select supplier_id, supplier_code, supplier_name, contact, phone, address,
+        status, create_by, create_time, update_by, update_time, remark
+        from supplier
+        <where>
+            <if test="supplier.supplierCode != null and supplier.supplierCode != ''">
+                and supplier_code like concat('%', #{supplier.supplierCode},'%')
+            </if>
+            <if test="supplier.supplierName != null and supplier.supplierName != ''">
+                and supplier_name like concat('%', #{supplier.supplierName},'%')
+            </if>
+            <if test="supplier.contact != null and supplier.contact != ''">
+                and contact like concat('%', #{supplier.contact},'%')
+            </if>
+            <if test="supplier.phone != null and supplier.phone != ''">
+                and phone like concat('%', #{supplier.phone},'%')
+            </if>
+            <if test="supplier.status != null">
+                and status = #{supplier.status}
+            </if>
+        </where>
+        order by supplier_id desc
+    </select>
+
 
 </mapper>
