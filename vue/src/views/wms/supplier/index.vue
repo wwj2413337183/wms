@@ -50,7 +50,18 @@
         <svg v-else class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="32" stroke-linecap="round" class="opacity-25"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
         {{ downloadLoading ? '导出中...' : '导出' }}
       </button>
+      <button @click="handleImport" :disabled="importLoading" class="h-9 px-4 rounded-lg text-sm font-medium transition-colors flex items-center gap-1" :class="importLoading ? 'text-gray-400 border border-gray-200 bg-gray-50 cursor-not-allowed' : 'text-[var(--color-primary)] border border-[var(--color-primary)] bg-white hover:bg-[var(--color-primary-bg)]'">
+        <svg v-if="!importLoading" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <svg v-else class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="32" stroke-linecap="round" class="opacity-25"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        {{ importLoading ? '导入中...' : '导入' }}
+      </button>
+      <button @click="handleImportTemplate" class="h-9 px-4 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 bg-white hover:bg-gray-50 transition-colors flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>下载模板
+      </button>
     </div>
+
+    <!-- 隐藏的文件选择框: 点"导入"按钮时用 JS 唤醒它, 选中文件后立即上传 -->
+    <input ref="importInput" type="file" accept=".xlsx, .xls" class="hidden" @change="handleFileChange"/>
 
     <!-- 数据表格 -->
     <div class="overflow-x-auto border border-gray-200 rounded-lg relative">
@@ -168,7 +179,7 @@
 
 <script setup>
 import {onMounted, ref, reactive, computed} from "vue";
-import {deleteSupplierBySupplierIds, exportSupplier, insertSupplier, selectSupplierBySupplierId, selectSupplierList, updateSupplier} from "@/api/wms/supplier.js";
+import {deleteSupplierBySupplierIds, exportSupplier, importSupplier, importTemplate, insertSupplier, selectSupplierBySupplierId, selectSupplierList, updateSupplier} from "@/api/wms/supplier.js";
 import Pagination from "@/components/Pagination/index.vue";
 import {ElMessage, ElMessageBox} from "@/utils/toast.js";
 
@@ -255,6 +266,59 @@ const handleExport = () => {
     window.URL.revokeObjectURL(url)
     ElMessage.success('导出成功')
   }).finally(() => { downloadLoading.value = false })
+}
+
+/*
+ * ==================== 导入相关 ====================
+ */
+//导入按钮的加载状态
+const importLoading = ref(false)
+//隐藏文件选择框的引用(用来在 JS 里主动触发它)
+const importInput = ref(null)
+
+//点"导入"按钮: 唤醒隐藏的文件选择框, 让用户挑 Excel 文件
+const handleImport = () => { importInput.value.click() }
+
+//选中文件后触发: 把文件装进 FormData 上传给后端
+const handleFileChange = (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  importLoading.value = true
+  //FormData 是上传文件的标准容器, append('file', ...) 的 "file" 与后端 MultipartFile 参数名对应
+  const formData = new FormData()
+  formData.append('file', file)
+  importSupplier(formData).then(res => {
+    //刷新列表, 让新导入的数据立刻显示出来
+    getList()
+    if (res.errors && res.errors.length > 0) {
+      //有失败行: 弹窗逐条展示失败明细(传数组, 每行一条), 标题带统计
+      ElMessageBox.alert(res.errors, res.msg, { confirmButtonText: '知道了', type: 'warning' })
+    } else {
+      //全部成功
+      ElMessage.success(res.msg)
+    }
+  }).catch(() => {}).finally(() => {
+    importLoading.value = false
+    /*
+     * 清空文件选择框的值: 否则下次选"同一个文件"时不会触发 change 事件
+     * (浏览器认为值没变)
+     */
+    e.target.value = ''
+  })
+}
+
+//下载导入模板(和导出同款四步下载, 文件名固定)
+const handleImportTemplate = () => {
+  importTemplate().then(data => {
+    const url = window.URL.createObjectURL(new Blob([data]))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = '供应商导入模板.xlsx'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.URL.revokeObjectURL(url)
+  })
 }
 
 const validateForm = () => {

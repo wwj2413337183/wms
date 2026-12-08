@@ -80,21 +80,25 @@ export const ElMessage = {
   info: (msg, duration) => showMessage('info', msg, duration)
 }
 
-// ==================== Confirm 确认弹窗 ====================
+// ==================== Confirm 确认弹窗 / Alert 提示弹窗 ====================
 
 /**
- * 显示确认弹窗
- * @param {string} message - 提示文字
+ * 通用弹窗: confirm(两个按钮) 和 alert(一个按钮) 共用同一套 DOM 结构
+ * @param {string|string[]} message - 提示文字(传数组时按行逐条展示, 适合导入失败明细)
  * @param {string} title - 标题
  * @param {object} options - { confirmButtonText, cancelButtonText, type }
+ * @param {boolean} withCancel - 是否显示取消按钮(alert 只需要一个确认按钮)
  * @returns {Promise}
  */
-export function showConfirm(message, title = '系统提示', options = {}) {
+function showBox(message, title, options = {}, withCancel = true) {
   const {
     confirmButtonText = '确定',
     cancelButtonText = '取消',
     type = 'warning'
   } = options
+
+  //数组就拼成多行文本, 交给 CSS 的 whitespace-pre-line 分行
+  const text = Array.isArray(message) ? message.join('\n') : message
 
   return new Promise((resolve, reject) => {
     // 遮罩层
@@ -103,7 +107,7 @@ export function showConfirm(message, title = '系统提示', options = {}) {
 
     // 弹窗
     const modal = document.createElement('div')
-    modal.className = 'bg-white rounded-xl shadow-2xl w-[420px] max-w-[90vw] overflow-hidden animate-[modal-in_0.25s_ease-out]'
+    modal.className = 'bg-white rounded-xl shadow-2xl w-[460px] max-w-[90vw] overflow-hidden animate-[modal-in_0.25s_ease-out]'
 
     const iconMap = {
       warning: `<svg class="w-8 h-8 text-yellow-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
@@ -117,14 +121,15 @@ export function showConfirm(message, title = '系统提示', options = {}) {
           <div class="flex-shrink-0">${iconMap[type] || iconMap.warning}</div>
           <div class="flex-1 min-w-0">
             <h3 class="text-base font-semibold text-gray-900 mb-2">${escapeHtml(title)}</h3>
-            <p class="text-sm text-gray-600 leading-relaxed">${escapeHtml(message)}</p>
+            <p class="text-sm text-gray-600 leading-relaxed whitespace-pre-line max-h-[50vh] overflow-y-auto">${escapeHtml(text)}</p>
           </div>
         </div>
       </div>
       <div class="flex justify-end gap-3 px-6 pb-6 pt-2">
+        ${withCancel ? `
         <button class="cancel-btn px-5 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
           ${escapeHtml(cancelButtonText)}
-        </button>
+        </button>` : ''}
         <button class="confirm-btn px-5 py-2 text-sm font-medium text-white bg-[var(--color-primary)] rounded-lg hover:bg-[var(--color-primary-dark)] transition-colors">
           ${escapeHtml(confirmButtonText)}
         </button>
@@ -145,25 +150,50 @@ export function showConfirm(message, title = '系统提示', options = {}) {
       resolve()
     })
 
-    // 取消按钮
-    modal.querySelector('.cancel-btn').addEventListener('click', () => {
-      cleanup()
-      reject(new Error('cancel'))
-    })
-
-    // 点击遮罩关闭
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) {
+    // 取消按钮(alert 没有取消按钮)
+    if (withCancel) {
+      modal.querySelector('.cancel-btn').addEventListener('click', () => {
         cleanup()
         reject(new Error('cancel'))
-      }
-    })
+      })
+
+      // 点击遮罩关闭(仅确认框)
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) {
+          cleanup()
+          reject(new Error('cancel'))
+        }
+      })
+    }
   })
+}
+
+/**
+ * 显示确认弹窗(确定 + 取消)
+ * @param {string|string[]} message - 提示文字
+ * @param {string} title - 标题
+ * @param {object} options - { confirmButtonText, cancelButtonText, type }
+ * @returns {Promise}
+ */
+export function showConfirm(message, title = '系统提示', options = {}) {
+  return showBox(message, title, options, true)
+}
+
+/**
+ * 显示提示弹窗(只有确认按钮)
+ * @param {string|string[]} message - 提示文字
+ * @param {string} title - 标题
+ * @param {object} options - { confirmButtonText, type }
+ * @returns {Promise}
+ */
+export function showAlert(message, title = '系统提示', options = {}) {
+  return showBox(message, title, { confirmButtonText: '知道了', ...options }, false)
 }
 
 // 兼容 ElMessageBox API
 export const ElMessageBox = {
-  confirm: (message, title, options) => showConfirm(message, title, options)
+  confirm: (message, title, options) => showConfirm(message, title, options),
+  alert: (message, title, options) => showAlert(message, title, options)
 }
 
 // ==================== 工具函数 ====================
@@ -171,8 +201,8 @@ export const ElMessageBox = {
 function escapeHtml(str) {
   if (!str) return ''
   return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
 }

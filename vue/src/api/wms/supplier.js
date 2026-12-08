@@ -52,3 +52,22 @@ export function exportSupplier(query) {
         responseType: 'blob'
     })
 }
+
+//下载导入模板(响应类型为二进制文件流)
+export function importTemplate() {
+    return request({
+        url: '/wms/supplier/importTemplate',
+        method: 'get',
+        responseType: 'blob'
+    })
+}
+
+//上传导入供应商 Excel(FormData 文件上传, repeatSubmit:false 跳过重复提交检测)
+export function importSupplier(data) {
+    return request({
+        url: '/wms/supplier/importData',
+        method: 'post',
+        data: data,
+        headers: { repeatSubmit: false }
+    })
+}

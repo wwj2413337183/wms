@@ -2,6 +2,7 @@ package com.fast.wms.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fast.system.domain.AjaxResult;
 import com.fast.system.utils.SecurityUtils;
 import com.fast.wms.domain.Supplier;
 import com.fast.wms.mapper.SupplierMapper;
@@ -9,8 +10,7 @@ import com.fast.wms.service.ISupplierService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 /**
  * 供应商 业务实现类
@@ -108,6 +108,67 @@ public class SupplierServiceImpl implements ISupplierService {
     @Override
     public List<Supplier> selectSupplierList(Supplier supplier) {
         return supplierMapper.selectSupplierList(supplier);
+    }
+
+    /**
+     * 导入供应商Excel
+     * @param list 从excel文件中读取到的供应商列表
+     * @return 是否导入成功, 如果失败就返回失败明细
+     */
+    @Override
+    public AjaxResult importSupplier(List<Supplier> list) {
+        //如果在表中没有数据, 就直接告诉用户模板是空的
+        if (list == null || list.isEmpty()) {
+            throw new RuntimeException("导入失败, excel中没有数据");
+        }
+        //存放每一行的失败原因(比如: 第3行: 供应商编码不能为空), 最后一期返回给前端显示
+        ArrayList<String> errors = new ArrayList<>();
+
+        //存放已经通过校验的编码, 用来检查文件内部的编码重复
+        Set<String> codes = new HashSet<>();
+
+        //成功插入的条数
+        int success = 0;
+
+        for (int i = 0; i < list.size(); i++) {
+            Supplier supplier = list.get(i);
+            //excel 行号 = i + 2(第一行是表头, 数据是从第二行开始的, i从0数所以加2)
+            int row = i + 2;
+
+            //校验1: 供应商编码必须填
+            if (supplier.getSupplierCode() == null || supplier.getSupplierCode().trim().isEmpty()) {
+                errors.add("第" + row + "行: 供应商编码不能为空");
+                continue; //这一行跳过, 继续看下一行
+            }
+            //校验2: 供应商名称必须填
+            if (supplier.getSupplierName() == null || supplier.getSupplierName().trim().isEmpty()) {
+                errors.add("第" + row + "行: 供应商名称不能为空");
+                continue; //这一行跳过, 继续看下一行
+            }
+            //校验3: 文件内部的编码不能重复
+            if (!codes.add(supplier.getSupplierCode().trim())) {
+                errors.add("第" + row + "行: 供应商编码" + supplier.getSupplierCode() + "在文件中重复了");
+                continue;
+            }
+            //校验4: 编码不能和数据库中已经有的编码重复
+            Supplier exist = supplierMapper.selectOne(new QueryWrapper<Supplier>()
+                    .eq("supplier_code", supplier.getSupplierCode().trim()));
+            if (exist != null) {
+                errors.add("第" + row + "行: 供应商编码" + supplier.getSupplierCode() + "已存在于系统中");
+                continue;
+            }
+
+            //校验全部通过: 清理一下编码前后的空格, 并且记录创建人(当前登录的用户), 插入进数据库中
+            supplier.setSupplierCode(supplier.getSupplierCode().trim());
+            supplier.setCreateBy(SecurityUtils.getLoginUser().getUsername());
+            supplierMapper.insert(supplier);
+            success++;
+        }
+
+        //封装一下返回结果: msg是统计信息, errors是失败明细(前端展示)
+        AjaxResult ajax = AjaxResult.success("导入完成: 成功" + success + "条, 失败" + errors.size() + "条");
+        ajax.put("errors", errors);
+        return ajax;
     }
 
 }

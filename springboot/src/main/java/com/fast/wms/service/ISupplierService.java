@@ -1,6 +1,7 @@
 package com.fast.wms.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fast.system.domain.AjaxResult;
 import com.fast.wms.domain.Supplier;
 
 import java.util.List;
@@ -50,4 +51,11 @@ public interface ISupplierService {
      * 不分页查询列表
      */
     List<Supplier> selectSupplierList(Supplier supplier);
+
+    /**
+     * 导入供应商Excel
+     * @param list 从excel文件中读取到的供应商列表
+     * @return 是否导入成功, 如果失败就返回失败明细
+     */
+    AjaxResult importSupplier(List<Supplier> list);
 }
