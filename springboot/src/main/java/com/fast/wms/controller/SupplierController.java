@@ -44,4 +44,12 @@ public class SupplierController extends BaseController {
         return toAjax(supplierService.insertSupplier(supplier));
     }
 
+    /**
+     * 修改供应商
+     */
+    @PutMapping("/updateSupplier")
+    public AjaxResult updateSupplier(@RequestBody Supplier supplier) {
+        return toAjax(supplierService.updateSupplier(supplier));
+    }
+
 }

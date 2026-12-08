@@ -63,4 +63,28 @@ public class SupplierServiceImpl implements ISupplierService {
         return supplierMapper.insert(supplier);
     }
 
+    /**
+     * 修改供应商
+     * @param supplier 表单参数
+     * @return 是否修改成功
+     */
+    @Override
+    public int updateSupplier(Supplier supplier) {
+        //校验供应商编码是否已存在, 并且把自己本身排除在外
+        //对应的sql: where supplier_code = ? and supplier_id != ?
+        Supplier exist = supplierMapper.selectOne(new QueryWrapper<Supplier>()
+                .eq("supplier_code", supplier.getSupplierCode())
+                .ne("supplier_id", supplier.getSupplierId())
+        );
+        //如果查到了, 说明在数据库中已经有同样的编码了, 因此, 不允许新增
+        if (exist != null) {
+            throw new RuntimeException("供应商编码" + supplier.getSupplierCode() + "已存在");
+        }
+
+        // 记录一下是谁修改了这条数据
+        supplier.setUpdateBy(SecurityUtils.getLoginUser().getUsername());
+
+        return supplierMapper.updateById(supplier);
+    }
+
 }

@@ -29,4 +29,11 @@ public interface ISupplierService {
      * @return 是否新增成功
      */
     int insertSupplier(Supplier supplier);
+
+    /**
+     * 修改供应商
+     * @param supplier 表单参数
+     * @return 是否修改成功
+     */
+    int updateSupplier(Supplier supplier);
 }
