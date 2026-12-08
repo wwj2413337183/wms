@@ -87,4 +87,16 @@ public class Goods {
     @ExcelIgnore
     @TableField(exist = false)
     private List<Long> categoryIds;
+    /*
+     * 当前库存(全仓在库汇总, 非数据库字段)
+     * Service 查完列表后联查 inventory 按 goods_id 汇总填充
+     * @ExcelIgnore 不进导入导出: 库存是动态数据, 出现在导入模板里会误导用户填写
+     */
+    @ExcelIgnore
+    @TableField(exist = false)
+    private Integer totalQty;
+    //可用库存(= 在库 - 冻结, 非数据库字段, 同上)
+    @ExcelIgnore
+    @TableField(exist = false)
+    private Integer availableQty;
 }

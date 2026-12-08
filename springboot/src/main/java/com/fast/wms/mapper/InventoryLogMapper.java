@@ -1,0 +1,22 @@
+package com.fast.wms.mapper;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fast.wms.domain.InventoryLog;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/**
+ * 库存流水 Mapper
+ */
+@Mapper
+public interface InventoryLogMapper extends BaseMapper<InventoryLog> {
+
+    /**
+     * 分页查询某商品的库存流水(联表带出仓库名称与库位编码, 商品列表「库存」弹窗穿透查询用)
+     * @param page 分页对象
+     * @param goodsId 商品ID
+     * @return 分页结果
+     */
+    Page<InventoryLog> selectLogListByGoodsId(@Param("page") Page<InventoryLog> page, @Param("goodsId") Long goodsId);
+}

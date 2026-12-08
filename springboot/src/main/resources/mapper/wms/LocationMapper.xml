@@ -28,6 +28,10 @@
             <if test="location.areaId != null">
                 and l.area_id = #{location.areaId}
             </if>
+            <!--按所属仓库过滤(warehouseId 是 Location 的 exist=false 镜像字段, 入库录单时按主单仓库筛库位用; 不传则不过滤)-->
+            <if test="location.warehouseId != null">
+                and w.warehouse_id = #{location.warehouseId}
+            </if>
             <if test="location.locationCode != null and location.locationCode != ''">
                 and l.location_code like concat('%', #{location.locationCode} ,'%')
             </if>

@@ -76,11 +76,13 @@
           <th class="px-3 py-3 text-center font-medium text-gray-600">商品分类</th>
           <th class="px-3 py-3 text-center font-medium text-gray-600">规格型号</th>
           <th class="w-[80px] px-3 py-3 text-center font-medium text-gray-600">单位</th>
+          <th class="w-[90px] px-3 py-3 text-center font-medium text-gray-600">当前库存</th>
+          <th class="w-[90px] px-3 py-3 text-center font-medium text-gray-600">可用库存</th>
           <th class="w-[100px] px-3 py-3 text-center font-medium text-gray-600">安全库存</th>
           <th class="w-[100px] px-3 py-3 text-center font-medium text-gray-600">库存上限</th>
           <th class="px-3 py-3 text-center font-medium text-gray-600">备注</th>
           <th class="w-[160px] px-3 py-3 text-center font-medium text-gray-600">创建时间</th>
-          <th class="w-[130px] px-3 py-3 text-center font-medium text-gray-600">操作</th>
+          <th class="w-[170px] px-3 py-3 text-center font-medium text-gray-600">操作</th>
         </tr>
         </thead>
         <tbody>
@@ -91,17 +93,21 @@
           <td class="px-3 py-3 text-center text-gray-600">{{ row.categoryName || '-' }}</td>
           <td class="px-3 py-3 text-center text-gray-600 max-w-[180px] truncate" :title="row.spec">{{ row.spec || '-' }}</td>
           <td class="px-3 py-3 text-center text-gray-600">{{ row.unit || '-' }}</td>
+          <!-- 当前库存: 低于安全库存标红 / 超过库存上限标橙(轻量预警); 后端无库存记录时返回 0 -->
+          <td class="px-3 py-3 text-center font-medium" :class="stockClass(row)">{{ row.totalQty != null ? row.totalQty : 0 }}</td>
+          <td class="px-3 py-3 text-center text-gray-600">{{ row.availableQty != null ? row.availableQty : 0 }}</td>
           <td class="px-3 py-3 text-center text-gray-600">{{ row.minStock }}</td>
           <!-- 库存上限为空(null)表示不设上限 -->
           <td class="px-3 py-3 text-center text-gray-600">{{ row.maxStock != null ? row.maxStock : '不设上限' }}</td>
           <td class="px-3 py-3 text-center text-gray-500 max-w-[160px] truncate" :title="row.remark">{{ row.remark || '-' }}</td>
           <td class="px-3 py-3 text-center text-gray-500">{{ row.createTime }}</td>
-          <td class="px-3 py-3 text-center">
+          <td class="px-3 py-3 text-center whitespace-nowrap">
+            <button @click="handleStock(row)" class="text-blue-600 hover:text-blue-700 text-sm mr-3 font-medium">库存</button>
             <button @click="handleUpdate(row)" class="text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] text-sm mr-3 font-medium">修改</button>
             <button @click="handleDelete(row)" class="text-red-500 hover:text-red-600 text-sm font-medium">删除</button>
           </td>
         </tr>
-        <tr v-if="goodsList.length === 0"><td colspan="11" class="px-3 py-12 text-center text-gray-400">暂无数据</td></tr>
+        <tr v-if="goodsList.length === 0"><td colspan="13" class="px-3 py-12 text-center text-gray-400">暂无数据</td></tr>
         </tbody>
       </table>
     </div>
@@ -181,6 +187,78 @@
         <button @click="open = false" class="h-9 px-5 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 bg-white hover:bg-gray-50 transition-colors">取消</button>
       </template>
     </Modal>
+
+    <!-- 库存详情对话框: 上半部分按仓库/库位/批次的库存分布, 下半部分该商品的库存流水(可翻页) -->
+    <Modal :title="stockTitle" v-model="stockOpen" width="900px">
+      <div class="text-sm font-medium text-gray-700 mb-2">库存分布（仓库 / 库位 / 批次）</div>
+      <div class="border border-gray-200 rounded-lg overflow-x-auto mb-5">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50">
+          <tr>
+            <th class="px-3 py-2.5 text-center font-medium text-gray-600">仓库</th>
+            <th class="px-3 py-2.5 text-center font-medium text-gray-600">库位</th>
+            <th class="w-[140px] px-3 py-2.5 text-center font-medium text-gray-600">批次号</th>
+            <th class="w-[90px] px-3 py-2.5 text-center font-medium text-gray-600">在库数量</th>
+            <th class="w-[90px] px-3 py-2.5 text-center font-medium text-gray-600">冻结数量</th>
+            <th class="w-[90px] px-3 py-2.5 text-center font-medium text-gray-600">可用数量</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr v-for="inv in stockList" :key="inv.inventoryId" class="border-t border-gray-100">
+            <td class="px-3 py-2.5 text-center text-gray-600">{{ inv.warehouseName }}</td>
+            <td class="px-3 py-2.5 text-center text-gray-600">{{ inv.locationCode }}</td>
+            <td class="px-3 py-2.5 text-center text-gray-600">{{ inv.batchNo || '-' }}</td>
+            <td class="px-3 py-2.5 text-center font-medium">{{ inv.qty }}</td>
+            <td class="px-3 py-2.5 text-center text-gray-500">{{ inv.frozenQty }}</td>
+            <td class="px-3 py-2.5 text-center text-gray-700">{{ inv.qty - inv.frozenQty }}</td>
+          </tr>
+          <tr v-if="stockList.length === 0"><td colspan="6" class="px-3 py-8 text-center text-gray-400">该商品暂无库存</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="text-sm font-medium text-gray-700 mb-2">库存流水（最新在前）</div>
+      <div class="border border-gray-200 rounded-lg overflow-x-auto">
+        <table class="w-full text-sm min-w-[780px]">
+          <thead class="bg-gray-50">
+          <tr>
+            <th class="w-[150px] px-3 py-2.5 text-center font-medium text-gray-600">时间</th>
+            <th class="w-[70px] px-3 py-2.5 text-center font-medium text-gray-600">类型</th>
+            <th class="w-[140px] px-3 py-2.5 text-center font-medium text-gray-600">业务单号</th>
+            <th class="px-3 py-2.5 text-center font-medium text-gray-600">仓库</th>
+            <th class="px-3 py-2.5 text-center font-medium text-gray-600">库位</th>
+            <th class="w-[110px] px-3 py-2.5 text-center font-medium text-gray-600">批次号</th>
+            <th class="w-[80px] px-3 py-2.5 text-center font-medium text-gray-600">变动前</th>
+            <th class="w-[80px] px-3 py-2.5 text-center font-medium text-gray-600">变动数量</th>
+            <th class="w-[80px] px-3 py-2.5 text-center font-medium text-gray-600">变动后</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr v-for="log in logList" :key="log.logId" class="border-t border-gray-100">
+            <td class="px-3 py-2.5 text-center text-gray-500">{{ log.createTime }}</td>
+            <td class="px-3 py-2.5 text-center">
+              <span class="inline-block px-2 py-0.5 rounded text-xs" :class="log.bizType === 1 ? 'bg-green-50 text-green-600' : 'bg-gray-100 text-gray-600'">{{ bizTypeMap[log.bizType] }}</span>
+            </td>
+            <td class="px-3 py-2.5 text-center text-gray-600">{{ log.bizNo }}</td>
+            <td class="px-3 py-2.5 text-center text-gray-600">{{ log.warehouseName }}</td>
+            <td class="px-3 py-2.5 text-center text-gray-600">{{ log.locationCode }}</td>
+            <td class="px-3 py-2.5 text-center text-gray-600">{{ log.batchNo || '-' }}</td>
+            <td class="px-3 py-2.5 text-center text-gray-500">{{ log.beforeQty }}</td>
+            <!-- 变动数量: 入库为正显示绿色, 出库为负显示红色 -->
+            <td class="px-3 py-2.5 text-center font-medium" :class="log.changeQty >= 0 ? 'text-green-600' : 'text-red-500'">{{ log.changeQty >= 0 ? '+' + log.changeQty : log.changeQty }}</td>
+            <td class="px-3 py-2.5 text-center text-gray-700">{{ log.afterQty }}</td>
+          </tr>
+          <tr v-if="logList.length === 0"><td colspan="9" class="px-3 py-8 text-center text-gray-400">暂无流水记录</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <pagination :total="logTotal" v-model:page="logQuery.pageNum" v-model:limit="logQuery.pageSize" @pagination="getLogList"/>
+
+      <template #footer>
+        <button @click="stockOpen = false" class="h-9 px-5 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 bg-white hover:bg-gray-50 transition-colors">关闭</button>
+      </template>
+    </Modal>
   </div>
 </template>
 
@@ -188,6 +266,7 @@
 import {onMounted, ref, reactive, computed} from "vue";
 import {deleteGoodsByGoodsIds, exportGoods, importGoods, importTemplate, insertGoods, selectGoodsByGoodsId, selectGoodsList, updateGoods} from "@/api/wms/goods.js";
 import {selectCategoryList} from "@/api/wms/category.js";
+import {selectInventoryByGoodsId, selectLogByGoodsId} from "@/api/wms/inventory.js";
 import Pagination from "@/components/Pagination/index.vue";
 import {ElMessage, ElMessageBox} from "@/utils/toast.js";
 
@@ -435,6 +514,51 @@ const handleImportTemplate = () => {
     link.click()
     document.body.removeChild(link)
     window.URL.revokeObjectURL(url)
+  })
+}
+
+/*
+ * ==================== 库存详情(分布 + 流水穿透) ====================
+ */
+//流水业务类型映射(与后端 inventory_log.biz_type 对应)
+const bizTypeMap = {1: '入库', 2: '出库', 3: '调整', 4: '移库', 5: '盘点'}
+const stockOpen = ref(false)
+const stockTitle = ref('')
+//当前查看库存的商品(记下它, 流水翻页时还要用它的 goodsId)
+const stockGoods = ref(null)
+const stockList = ref([])
+const logList = ref([])
+const logTotal = ref(0)
+const logQuery = ref({pageNum: 1, pageSize: 5, goodsId: null})
+
+//当前库存列的预警配色: 低于安全库存标红, 超过库存上限标橙(轻量预警), 正常深灰
+const stockClass = (row) => {
+  const qty = row.totalQty != null ? row.totalQty : 0
+  if (qty < row.minStock) return 'text-red-500'
+  if (row.maxStock != null && qty > row.maxStock) return 'text-amber-500'
+  return 'text-gray-700'
+}
+
+//打开库存弹窗: 同时加载库存分布与流水第一页
+const handleStock = (row) => {
+  stockGoods.value = row
+  stockTitle.value = row.goodsName + ' - 库存详情'
+  logQuery.value = {pageNum: 1, pageSize: 5, goodsId: row.goodsId}
+  stockOpen.value = true
+  getStockList()
+  getLogList()
+}
+
+const getStockList = () => {
+  selectInventoryByGoodsId(stockGoods.value.goodsId).then(res => {
+    stockList.value = res.data || []
+  })
+}
+
+const getLogList = () => {
+  selectLogByGoodsId(logQuery.value).then(res => {
+    logList.value = res.rows
+    logTotal.value = res.total
   })
 }
 
