@@ -3,6 +3,8 @@ package com.fast.wms.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fast.wms.domain.Supplier;
 
+import java.util.List;
+
 /**
  * 供应商 service接口
  */
@@ -43,4 +45,9 @@ public interface ISupplierService {
      * @return 是否删除成功
      */
     int deleteSupplierBySupplierIds(Long[] supplierIds);
+
+    /**
+     * 不分页查询列表
+     */
+    List<Supplier> selectSupplierList(Supplier supplier);
 }

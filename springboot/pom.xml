@@ -69,7 +69,6 @@
         </dependency>
 
 
-
         <!--
             JWT（JSON Web Token）是一种用于身份验证的令牌技术
             工作原理：
@@ -135,6 +134,13 @@
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>2.10.0</version>
+        </dependency>
+
+        <!-- 阿里easyexcel 一个通用的Excel读写库 -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>easyexcel</artifactId>
+            <version>3.3.4</version>
         </dependency>
 
     </dependencies>

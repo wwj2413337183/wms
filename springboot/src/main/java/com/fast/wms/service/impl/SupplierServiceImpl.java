@@ -10,6 +10,7 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * 供应商 业务实现类
@@ -97,6 +98,16 @@ public class SupplierServiceImpl implements ISupplierService {
     @Override
     public int deleteSupplierBySupplierIds(Long[] supplierIds) {
         return supplierMapper.deleteBatchIds(Arrays.asList(supplierIds));
+    }
+
+    /**
+     * 不分页查询列表
+     * @param supplier 查询条件
+     * @return 列表数据
+     */
+    @Override
+    public List<Supplier> selectSupplierList(Supplier supplier) {
+        return supplierMapper.selectSupplierList(supplier);
     }
 
 }

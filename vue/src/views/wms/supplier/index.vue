@@ -45,6 +45,11 @@
       <button :disabled="multiple" @click="handleDelete()" class="h-9 px-4 rounded-lg text-sm font-medium transition-colors flex items-center gap-1" :class="multiple ? 'text-gray-400 border border-gray-200 bg-gray-50 cursor-not-allowed' : 'text-red-500 border border-red-400 bg-white hover:bg-red-50'">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>删除
       </button>
+      <button @click="handleExport" :disabled="downloadLoading" class="h-9 px-4 rounded-lg text-sm font-medium transition-colors flex items-center gap-1" :class="downloadLoading ? 'text-gray-400 border border-gray-200 bg-gray-50 cursor-not-allowed' : 'text-[var(--color-primary)] border border-[var(--color-primary)] bg-white hover:bg-[var(--color-primary-bg)]'">
+        <svg v-if="!downloadLoading" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <svg v-else class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="32" stroke-linecap="round" class="opacity-25"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        {{ downloadLoading ? '导出中...' : '导出' }}
+      </button>
     </div>
 
     <!-- 数据表格 -->
@@ -163,7 +168,7 @@
 
 <script setup>
 import {onMounted, ref, reactive, computed} from "vue";
-import {deleteSupplierBySupplierIds, insertSupplier, selectSupplierBySupplierId, selectSupplierList, updateSupplier} from "@/api/wms/supplier.js";
+import {deleteSupplierBySupplierIds, exportSupplier, insertSupplier, selectSupplierBySupplierId, selectSupplierList, updateSupplier} from "@/api/wms/supplier.js";
 import Pagination from "@/components/Pagination/index.vue";
 import {ElMessage, ElMessageBox} from "@/utils/toast.js";
 
@@ -224,6 +229,32 @@ const resetForm = () => {
   errors.supplierCode = ''
   errors.supplierName = ''
   errors.phone = ''
+}
+
+//导出按钮的加载状态(导出中禁用按钮, 防止重复点击)
+const downloadLoading = ref(false)
+
+const handleExport = () => {
+  downloadLoading.value = true
+  /*
+   * 调后端导出接口, 拿到的是二进制文件流(blob)
+   * 查询条件直接传当前页面的 query, 页面上筛选什么就导出什么
+   */
+  exportSupplier(query.value).then(data => {
+    //第一步: 把文件流包装成 Blob 并生成一个临时的下载地址(指向浏览器内存里的文件)
+    const url = window.URL.createObjectURL(new Blob([data]))
+    //第二步: 创建一个看不见的 <a> 标签, 设置下载地址和文件名
+    const link = document.createElement('a')
+    link.href = url
+    link.download = '供应商数据_' + new Date().getTime() + '.xlsx'
+    document.body.appendChild(link)
+    //第三步: 程序触发点击, 浏览器开始下载, 下载后把 <a> 标签移除
+    link.click()
+    document.body.removeChild(link)
+    //第四步: 释放那个临时地址占用的内存
+    window.URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  }).finally(() => { downloadLoading.value = false })
 }
 
 const validateForm = () => {

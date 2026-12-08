@@ -6,6 +6,8 @@ import com.fast.wms.domain.Supplier;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 /**
  * 供应商 Mapper
  */
@@ -20,4 +22,11 @@ public interface SupplierMapper extends BaseMapper<Supplier> {
      */
     Page<Supplier> selectSupplierList(@Param("page") Page<Supplier> page, @Param("supplier") Supplier supplier);
 
+
+    /**
+     * 不分页查询列表
+     * @param supplier 查询条件
+     * @return 列表数据
+     */
+    List<Supplier> selectSupplierList(@Param("supplier") Supplier supplier);
 }

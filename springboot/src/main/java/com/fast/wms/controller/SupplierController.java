@@ -1,5 +1,6 @@
 package com.fast.wms.controller;
 
+import com.alibaba.excel.EasyExcel;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fast.system.controller.BaseController;
 import com.fast.system.domain.AjaxResult;
@@ -7,7 +8,13 @@ import com.fast.system.domain.TableDataInfo;
 import com.fast.wms.domain.Supplier;
 import com.fast.wms.service.ISupplierService;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
  * 供应商相关
@@ -58,6 +65,23 @@ public class SupplierController extends BaseController {
     @DeleteMapping("/deleteSupplierBySupplierIds/{supplierIds}")
     public AjaxResult deleteSupplierBySupplierIds(@PathVariable Long[] supplierIds) {
         return toAjax(supplierService.deleteSupplierBySupplierIds(supplierIds));
+    }
+
+    /**
+     * 导出供应商Excel表
+     */
+    @GetMapping("/export")
+    public void export(Supplier supplier, HttpServletResponse response) throws IOException {
+        // 根据条件查询全部数据(不分页)
+        List<Supplier> list = supplierService.selectSupplierList(supplier);
+
+        // 设置响应头, 以及指定文件名称
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setCharacterEncoding("utf-8");
+        String fileName = URLEncoder.encode("供应商数据", StandardCharsets.UTF_8).replaceAll("\\+", "%20");
+        response.setHeader("Content-Disposition", "attachment;filename*=utf-8''" + fileName + ".xlsx");
+
+        EasyExcel.write(response.getOutputStream(), Supplier.class).sheet("供应商").doWrite(list);
     }
 
 }

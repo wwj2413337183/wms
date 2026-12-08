@@ -42,3 +42,13 @@ export function deleteSupplierBySupplierIds(supplierIds) {
         method: 'delete'
     })
 }
+
+//导出供应商Excel表
+export function exportSupplier(query) {
+    return request({
+        url: '/wms/supplier/export',
+        method: 'get',
+        params: query,
+        responseType: 'blob'
+    })
+}
