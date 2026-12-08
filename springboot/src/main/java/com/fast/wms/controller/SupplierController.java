@@ -7,10 +7,7 @@ import com.fast.system.domain.TableDataInfo;
 import com.fast.wms.domain.Supplier;
 import com.fast.wms.service.ISupplierService;
 import jakarta.annotation.Resource;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 供应商相关
@@ -37,6 +34,14 @@ public class SupplierController extends BaseController {
     @GetMapping("/selectSupplierBySupplierId/{supplierId}")
     public AjaxResult selectSupplierBySupplierId(@PathVariable Long supplierId) {
         return success(supplierService.selectSupplierBySupplierId(supplierId));
+    }
+
+    /**
+     * 新增供应商
+     */
+    @PostMapping("/insertSupplier")
+    public AjaxResult insertSupplier(@RequestBody Supplier supplier) {
+        return toAjax(supplierService.insertSupplier(supplier));
     }
 
 }

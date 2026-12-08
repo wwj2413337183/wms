@@ -22,4 +22,11 @@ public interface ISupplierService {
      * @return 供应商信息
      */
     Supplier selectSupplierBySupplierId(Long supplierId);
+
+    /**
+     * 新增供应商
+     * @param supplier 表单参数
+     * @return 是否新增成功
+     */
+    int insertSupplier(Supplier supplier);
 }

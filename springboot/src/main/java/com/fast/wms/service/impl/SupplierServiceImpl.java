@@ -1,6 +1,8 @@
 package com.fast.wms.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fast.system.utils.SecurityUtils;
 import com.fast.wms.domain.Supplier;
 import com.fast.wms.mapper.SupplierMapper;
 import com.fast.wms.service.ISupplierService;
@@ -34,6 +36,31 @@ public class SupplierServiceImpl implements ISupplierService {
     @Override
     public Supplier selectSupplierBySupplierId(Long supplierId) {
         return supplierMapper.selectById(supplierId);
+    }
+
+    /**
+     * 新增供应商
+     * @param supplier 表单参数
+     * @return 是否新增成功
+     */
+    @Override
+    public int insertSupplier(Supplier supplier) {
+        // 第一步: 校验供应商编码是否已存在
+        // QueryWrapper 是mybatis plus提供的查询条件构造器, 用来拼接where条件的
+        // .eq("supplier_code", supplier.getSupplierCode())); 相当于sql里的 where supplier_code = ?
+        // selectOne 表示按照条件只查询一条数据, 如果查不到就返回null, 查到的话就返回一个Supplier对象
+        Supplier exist = supplierMapper.selectOne(new QueryWrapper<Supplier>()
+                .eq("supplier_code", supplier.getSupplierCode()));
+        //如果查到了, 说明在数据库中已经有同样的编码了, 因此, 不允许新增
+        if (exist != null) {
+            throw new RuntimeException("供应商编码" + supplier.getSupplierCode() + "已存在");
+        }
+
+        // 第二步: 记录一下是谁创建的这条数据
+        supplier.setCreateBy(SecurityUtils.getLoginUser().getUsername());
+
+        // 第三步: 执行插入
+        return supplierMapper.insert(supplier);
     }
 
 }
