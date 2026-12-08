@@ -5,9 +5,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fast.system.domain.AjaxResult;
 import com.fast.system.utils.SecurityUtils;
 import com.fast.wms.domain.Customer;
+import com.fast.wms.domain.Goods;
 import com.fast.wms.domain.GoodsCategory;
 import com.fast.wms.mapper.CustomerMapper;
 import com.fast.wms.mapper.GoodsCategoryMapper;
+import com.fast.wms.mapper.GoodsMapper;
 import com.fast.wms.service.ICustomerService;
 import com.fast.wms.service.IGoodsCategoryService;
 import jakarta.annotation.Resource;
@@ -22,6 +24,9 @@ import java.util.*;
 public class GoodsCategoryServiceImpl implements IGoodsCategoryService {
     @Resource
     private GoodsCategoryMapper goodsCategoryMapper;
+
+    @Resource
+    private GoodsMapper goodsMapper;
 
     /**
      * 查询商品分类列表
@@ -135,6 +140,13 @@ public class GoodsCategoryServiceImpl implements IGoodsCategoryService {
                 .eq("parent_id", categoryId));
         if (childCount != null && childCount > 0) {
             throw new RuntimeException("该分类下存在子分类, 不允许删除");
+        }
+
+        //校验分类下是否有商品, 如果有, 不允许删除该分类
+        Long goodsCount = goodsMapper.selectCount(new QueryWrapper<Goods>()
+                .eq("category_id", categoryId));
+        if (goodsCount != null && goodsCount > 0) {
+            throw new RuntimeException("该分类下存在商品, 不允许删除");
         }
 
         //执行删除
