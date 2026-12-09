@@ -90,6 +90,7 @@
           <td class="px-3 py-3 text-center text-gray-500">{{ row.createTime }}</td>
           <td class="px-3 py-3 text-center whitespace-nowrap">
             <button @click="handleView(row)" class="text-gray-600 hover:text-[var(--color-primary-dark)] text-sm mr-3 font-medium">明细</button>
+            <button @click="handlePrint(row)" class="text-gray-600 hover:text-[var(--color-primary-dark)] text-sm mr-3 font-medium">打印</button>
             <template v-if="row.status === 0">
               <button @click="handleUpdate(row)" class="text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] text-sm mr-3 font-medium">修改</button>
               <button @click="handleDelete(row)" class="text-red-500 hover:text-red-600 text-sm mr-3 font-medium">删除</button>
@@ -256,14 +257,94 @@
         </div>
       </template>
       <template #footer>
+        <button @click="handlePrintFromView" class="h-9 px-5 rounded-lg text-sm font-medium text-white bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] transition-colors">打印</button>
         <button @click="viewOpen = false" class="h-9 px-5 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 bg-white hover:bg-gray-50 transition-colors">关闭</button>
+      </template>
+    </Modal>
+
+    <!-- 打印预览对话框: 展示仿纸质单据(单头+明细+合计+签字栏), 确认后调起浏览器打印 -->
+    <Modal title="入库单打印预览" v-model="printOpen" width="900px">
+      <template v-if="printDetail">
+        <div ref="printArea" class="print-doc">
+          <!-- 单头 -->
+          <p class="print-doc-title">入 库 单</p>
+          <div class="print-doc-no">
+            <span>单号：{{ printDetail.stockInNo }}</span>
+            <span>打印时间：{{ printTime }}</span>
+          </div>
+          <div class="print-doc-info">
+            <div><span class="print-doc-label">入库类型：</span><span class="print-doc-value">{{ inTypeMap[printDetail.inType] }}</span></div>
+            <div><span class="print-doc-label">{{ printDetail.inType === 2 ? '客户' : '供应商' }}：</span><span class="print-doc-value">{{ printDetail.bizName || '-' }}</span></div>
+            <div><span class="print-doc-label">仓库：</span><span class="print-doc-value">{{ printDetail.warehouseName }}</span></div>
+            <div><span class="print-doc-label">状态：</span><span class="print-doc-value">{{ statusMap[printDetail.status] }}</span></div>
+            <div><span class="print-doc-label">制单人：</span><span class="print-doc-value">{{ printDetail.createBy || '-' }}</span></div>
+            <div><span class="print-doc-label">创建时间：</span><span class="print-doc-value">{{ printDetail.createTime }}</span></div>
+            <div><span class="print-doc-label">总数量：</span><span class="print-doc-value">{{ printDetail.totalQty }}</span></div>
+            <div><span class="print-doc-label">备注：</span><span class="print-doc-value">{{ printDetail.remark || '-' }}</span></div>
+          </div>
+          <!-- 明细表格 -->
+          <table class="print-doc-table">
+            <thead>
+            <tr>
+              <th class="c-xs">序号</th>
+              <th>商品编码</th>
+              <th>商品名称</th>
+              <th>规格型号</th>
+              <th class="c-sm">单位</th>
+              <th class="c-sm">数量</th>
+              <th class="c-sm">单价</th>
+              <th class="c-sm">金额</th>
+              <th>批次号</th>
+              <th class="c-md">生产日期</th>
+              <th class="c-md">失效日期</th>
+              <th class="c-sm">上架库位</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr v-for="(item, index) in printDetail.itemList" :key="item.itemId">
+              <td>{{ index + 1 }}</td>
+              <td>{{ item.goodsCode }}</td>
+              <td class="left">{{ item.goodsName }}</td>
+              <td>{{ item.spec || '-' }}</td>
+              <td>{{ item.unit || '-' }}</td>
+              <td>{{ item.qty }}</td>
+              <td>{{ item.price != null ? item.price : '-' }}</td>
+              <td>{{ itemAmountText(item) }}</td>
+              <td>{{ item.batchNo || '-' }}</td>
+              <td>{{ item.productionDate || '-' }}</td>
+              <td>{{ item.expireDate || '-' }}</td>
+              <td>{{ item.locationCode }}</td>
+            </tr>
+            </tbody>
+            <tfoot>
+            <tr>
+              <td colspan="5">合计</td>
+              <td>{{ printDetail.totalQty }}</td>
+              <td>-</td>
+              <td>{{ totalAmount || '-' }}</td>
+              <td colspan="4"></td>
+            </tr>
+            </tfoot>
+          </table>
+          <!-- 签字栏 -->
+          <div class="print-doc-sign">
+            <div class="print-doc-sign-item">制单人：<span class="print-doc-sign-line"></span></div>
+            <div class="print-doc-sign-item">审核人：<span class="print-doc-sign-line"></span></div>
+            <div class="print-doc-sign-item">仓管员：<span class="print-doc-sign-line"></span></div>
+            <div class="print-doc-sign-item">送货人：<span class="print-doc-sign-line"></span></div>
+          </div>
+        </div>
+      </template>
+      <template #footer>
+        <button @click="doPrint" class="h-9 px-5 rounded-lg text-sm font-medium text-white bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)] transition-colors">打印</button>
+        <button @click="printOpen = false" class="h-9 px-5 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 bg-white hover:bg-gray-50 transition-colors">关闭</button>
       </template>
     </Modal>
   </div>
 </template>
 
 <script setup>
-import {onMounted, ref, reactive, watch} from "vue";
+import {computed, onMounted, ref, reactive, watch} from "vue";
 import {auditStockIn, cancelStockIn, deleteStockInByStockInIds, executeStockIn, insertStockIn, rejectStockIn, selectStockInByStockInId, selectStockInList, submitStockIn, updateStockIn} from "@/api/wms/stockIn.js";
 import {selectWarehouseAll} from "@/api/wms/warehouse.js";
 import {selectGoodsList} from "@/api/wms/goods.js";
@@ -272,6 +353,7 @@ import {selectCustomerList} from "@/api/wms/customer.js";
 import {selectLocationList} from "@/api/wms/location.js";
 import Pagination from "@/components/Pagination/index.vue";
 import {ElMessage, ElMessageBox} from "@/utils/toast.js";
+import {printElement} from "@/utils/print.js";
 
 /*
  * ==================== 常量映射 ====================
@@ -482,6 +564,57 @@ const handleView = (row) => {
     viewTitle.value = '入库单明细 ' + res.data.stockInNo
   })
 }
+
+/*
+ * ==================== 打印 ====================
+ */
+const printOpen = ref(false)
+const printDetail = ref(null)
+//打印区域根节点(printElement 只打印该节点, 弹窗按钮/遮罩不会进入打印页)
+const printArea = ref(null)
+//打印时间(打开预览时生成, 展示在单据上)
+const printTime = ref('')
+
+//列表入口: 拉详情后打开打印预览
+const handlePrint = (row) => {
+  selectStockInByStockInId(row.stockInId).then(res => {
+    openPrintPreview(res.data)
+  })
+}
+
+//查看明细对话框入口: 直接复用已加载的明细数据, 无需再次请求
+const handlePrintFromView = () => { openPrintPreview(viewDetail.value) }
+
+//填充打印数据并打开预览
+const openPrintPreview = (detail) => {
+  printDetail.value = detail
+  printTime.value = formatPrintTime()
+  printOpen.value = true
+}
+
+//当前时间格式化 yyyy-MM-dd HH:mm:ss
+const formatPrintTime = () => {
+  const now = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate())
+      + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds())
+}
+
+//明细金额显示: 数量 × 单价, 单价未填显示 '-'
+const itemAmountText = (item) => item.price != null ? (item.qty * item.price).toFixed(2) : '-'
+
+//金额合计(仅统计填了单价的明细, 全部未填则为 null)
+const totalAmount = computed(() => {
+  if (!printDetail.value) return null
+  let sum = 0, hasPrice = false
+  printDetail.value.itemList.forEach(item => {
+    if (item.price != null) { sum += item.qty * item.price; hasPrice = true }
+  })
+  return hasPrice ? sum.toFixed(2) : null
+})
+
+//调起浏览器打印(隐藏 iframe 方式, 见 utils/print.js)
+const doPrint = () => printElement(printArea.value)
 
 /*
  * ==================== 状态流转 ====================
