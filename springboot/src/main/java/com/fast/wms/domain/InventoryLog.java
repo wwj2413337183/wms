@@ -59,4 +59,25 @@ public class InventoryLog {
     //库位编码(非数据库字段, 同上)
     @TableField(exist = false)
     private String locationCode;
+    //商品编码
+    @TableField(exist = false)
+    private String goodsCode;
+    //商品名称
+    @TableField(exist = false)
+    private String goodsName;
+    //规格型号
+    @TableField(exist = false)
+    private String spec;
+    //基本单位
+    @TableField(exist = false)
+    private String unit;
+    //商品关键词
+    @TableField(exist = false)
+    private String goodsKeyword;
+    //操作时间范围-起(非数据库字段, 列表时间段查询条件专用, 格式 yyyy-MM-dd)
+    @TableField(exist = false)
+    private String beginTime;
+    //操作时间范围-止(非数据库字段, 同上)
+    @TableField(exist = false)
+    private String endTime;
 }

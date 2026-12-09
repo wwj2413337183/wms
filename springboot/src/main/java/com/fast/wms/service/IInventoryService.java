@@ -25,4 +25,20 @@ public interface IInventoryService {
      * @return 分页结果
      */
     Page<InventoryLog> selectLogListByGoodsId(Page<InventoryLog> page, Long goodsId);
+
+    /**
+     * 多条件分页查询库存列表(实时库存列表页: 仓库/商品关键词/库位编码/批次号, 默认过滤零库存)
+     * @param page 分页对象
+     * @param inventory 查询条件
+     * @return 分页结果
+     */
+    Page<Inventory> selectInventoryList(Page<Inventory> page, Inventory inventory);
+
+    /**
+     * 多条件分页查询库存流水(库存流水列表页: 业务类型/单号/商品关键词/仓库/库位/时间段)
+     * @param page 分页对象
+     * @param inventoryLog 查询条件
+     * @return 分页结果
+     */
+    Page<InventoryLog> selectLogList(Page<InventoryLog> page, InventoryLog inventoryLog);
 }

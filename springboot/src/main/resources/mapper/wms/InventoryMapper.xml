@@ -18,6 +18,10 @@
         <result property="warehouseName" column="warehouse_name"/>
         <result property="locationCode" column="location_code"/>
         <result property="availableQty" column="available_qty"/>
+        <result property="goodsCode" column="goods_code"/>
+        <result property="goodsName" column="goods_name"/>
+        <result property="spec" column="spec"/>
+        <result property="unit" column="unit"/>
     </resultMap>
 
     <!--商品维度汇总结果: 只映射商品ID和两个汇总值字段-->
@@ -48,6 +52,36 @@
                  left join location l on v.location_id = l.location_id
         where v.goods_id = #{goodsId}
         order by v.inventory_id asc
+    </select>
+
+    <!--多条件分页查询库存列表-->
+    <select id="selectInventoryList" resultMap="InventoryResult">
+        select v.inventory_id, v.warehouse_id, v.location_id, v.goods_id, v.batch_no, v.qty, v.frozen_qty,
+        v.create_time, v.update_time,
+        v.qty - v.frozen_qty as available_qty,
+        w.warehouse_name, l.location_code,
+        g.goods_code, g.goods_name, g.spec, g.unit
+        from inventory v
+        left join goods g on v.goods_id = g.goods_id
+        left join warehouse w on v.warehouse_id = w.warehouse_id
+        left join location l on v.location_id = l.location_id
+        <where>
+            <if test="Inventory.warehouseId != null">
+                and v.warehouse_id = #{inventory.warehouseId}
+            </if>
+            <if test="Inventory.locationCode != null and Inventory.locationCode != ''">
+                and l.location_code like concat('%', #{inventory.locationCode}, '%')
+            </if>
+            <if test="Inventory.batchNo != null and Inventory.batchNo != ''">
+                and v.batch_no like concat('%', #{inventory.batchNo}, '%')
+            </if>
+            <!--商品关键词: 编码或名称任一匹配即命中-->
+            <if test="Inventory.goodsKeyword != null and Inventory.goodsKeyword != ''">
+                and (g.goods_code like concat('%', #{inventory.goodsKeyword}, '%')
+                or g.goods_name like concat('%', #{inventory.goodsKeyword}, '%'))
+            </if>
+        </where>
+        order by v.update_time desc, v.inventory_id desc
     </select>
 
 </mapper>

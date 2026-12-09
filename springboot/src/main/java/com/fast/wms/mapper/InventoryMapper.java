@@ -1,7 +1,9 @@
 package com.fast.wms.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fast.wms.domain.Inventory;
+import com.fast.wms.domain.InventoryLog;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -26,4 +28,12 @@ public interface InventoryMapper extends BaseMapper<Inventory> {
      * @return 库存分布列表
      */
     List<Inventory> selectInventoryListByGoodsId(@Param("goodsId") Long goodsId);
+
+    /**
+     * 多条件分页查询库存列表
+     * @param page 分页对象
+     * @param inventory 查询条件
+     * @return 分页结果
+     */
+    Page<Inventory> selectInventoryList(@Param("page") Page<Inventory> page, @Param("Inventory")  Inventory inventory);
 }

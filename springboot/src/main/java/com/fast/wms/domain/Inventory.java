@@ -54,10 +54,25 @@ public class Inventory {
     //库位编码(非数据库字段, 同上)
     @TableField(exist = false)
     private String locationCode;
+    //商品编码
+    @TableField(exist = false)
+    private String goodsCode;
+    //商品名称
+    @TableField(exist = false)
+    private String goodsName;
+    //规格型号
+    @TableField(exist = false)
+    private String spec;
+    //基本单位
+    @TableField(exist = false)
+    private String unit;
     //当前库存汇总(非数据库字段, 仅 selectInventorySumByGoodsIds 按商品维度汇总查询时填充, 供商品列表回显)
     @TableField(exist = false)
     private Integer totalQty;
     //可用库存汇总(非数据库字段, 同上)
     @TableField(exist = false)
     private Integer availableQty;
+    //商品关键词
+    @TableField(exist = false)
+    private String goodsKeyword;
 }
