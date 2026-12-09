@@ -20,6 +20,9 @@
               <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-8h6v8"/></svg>
               <span class="truncate">{{ wh.warehouseName }}</span>
               <span class="ml-auto text-xs text-gray-400 flex-shrink-0">{{ wh.children.length }}区</span>
+              <button @click.stop="handleShowInventory({warehouseId: wh.warehouseId, title: wh.warehouseName})" title="查看库存" class="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-bg)] transition-colors">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+              </button>
             </div>
             <!-- 库区节点 -->
             <div v-show="isWarehouseOpen(wh)" class="ml-4">
@@ -31,13 +34,19 @@
                   <span class="w-1.5 h-1.5 rounded-full flex-shrink-0" :class="areaTypeMap[area.areaType] ? areaTypeMap[area.areaType].dot : 'bg-gray-300'"></span>
                   <span class="truncate">{{ area.areaName }}</span>
                   <span class="ml-auto text-xs text-gray-400 flex-shrink-0">{{ area.children.length }}位</span>
+                  <button @click.stop="handleShowInventory({warehouseId: wh.warehouseId, areaId: area.areaId, title: wh.warehouseName + ' / ' + area.areaName})" title="查看库存" class="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:text-[var(--color-primary)] hover:bg-[var(--color-primary-bg)] transition-colors">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+                  </button>
                 </div>
                 <!-- 库位节点(点击等同选中其所属库区) -->
                 <div v-show="isAreaOpen(area)" class="ml-6">
                   <div v-for="loc in area.children" :key="loc.locationId"
-                       class="px-2 py-1 rounded cursor-pointer text-xs text-gray-500 hover:text-[var(--color-primary)] hover:bg-gray-50 transition-colors"
+                       class="group px-2 py-1 rounded cursor-pointer text-xs text-gray-500 hover:text-[var(--color-primary)] hover:bg-gray-50 transition-colors"
                        @click="clickArea(area, wh)">
                     <span class="w-1 h-1 rounded-full bg-gray-300 mr-1.5 inline-block"></span>{{ loc.locationCode }}
+                    <button @click.stop="handleShowInventory({warehouseId: wh.warehouseId, areaId: area.areaId, locationId: loc.locationId, title: wh.warehouseName + ' / ' + area.areaName + ' / ' + loc.locationCode})" title="查看库存" class="invisible group-hover:visible align-middle ml-1 p-0.5 rounded text-gray-400 hover:text-[var(--color-primary)] transition-colors">
+                      <svg class="w-3 h-3 inline-block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    </button>
                   </div>
                   <div v-if="area.children.length === 0" class="px-2 py-1 text-xs text-gray-300">暂无库位</div>
                 </div>
@@ -97,7 +106,7 @@
                 <th class="px-3 py-3 text-center font-medium text-gray-600">地址</th>
                 <th class="px-3 py-3 text-center font-medium text-gray-600">备注</th>
                 <th class="w-[160px] px-3 py-3 text-center font-medium text-gray-600">创建时间</th>
-                <th class="w-[120px] px-3 py-3 text-center font-medium text-gray-600">操作</th>
+                <th class="w-[150px] px-3 py-3 text-center font-medium text-gray-600">操作</th>
               </tr>
               </thead>
               <tbody>
@@ -108,8 +117,9 @@
                 <td class="px-3 py-3 text-center text-gray-500 max-w-[240px] truncate" :title="row.address">{{ row.address || '-' }}</td>
                 <td class="px-3 py-3 text-center text-gray-500 max-w-[160px] truncate" :title="row.remark">{{ row.remark || '-' }}</td>
                 <td class="px-3 py-3 text-center text-gray-500">{{ row.createTime }}</td>
-                <td class="px-3 py-3 text-center">
-                  <button @click="handleUpdateWarehouse(row)" class="text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] text-sm font-medium">修改</button>
+                <td class="px-3 py-3 text-center whitespace-nowrap">
+                  <button @click="handleShowInventory({warehouseId: row.warehouseId, title: row.warehouseName})" class="text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] text-sm font-medium">库存</button>
+                  <button @click="handleUpdateWarehouse(row)" class="text-[var(--color-primary)] hover:text-[var(--color-primary-dark)] text-sm font-medium ml-3">修改</button>
                   <button @click="handleDeleteWarehouse(row)" class="text-red-500 hover:text-red-600 text-sm font-medium ml-3">删除</button>
                 </td>
               </tr>
@@ -356,6 +366,59 @@
         <button @click="locationOpen = false" class="h-9 px-5 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 bg-white hover:bg-gray-50 transition-colors">取消</button>
       </template>
     </Modal>
+
+    <!-- 库存明细对话框(仓库/库区/库位维度穿透查看, 复用实时库存列表接口) -->
+    <Modal :title="inventoryTitle" v-model="inventoryOpen" width="960px">
+      <div class="flex items-center gap-2 mb-3">
+        <label class="text-sm text-gray-600 flex-shrink-0">商品</label>
+        <input v-model="inventoryQuery.goodsKeyword" placeholder="编码 / 名称" class="h-9 px-3 rounded-lg border border-gray-300 text-sm outline-none focus:border-[var(--color-primary)] focus:ring-2 focus:ring-[var(--color-primary)]/20 w-44" @keyup.enter="handleInventoryQuery"/>
+        <button @click="handleInventoryQuery" :disabled="inventoryLoading" class="h-9 px-4 rounded-lg text-sm font-medium text-white transition-colors flex items-center gap-1 flex-shrink-0" :class="inventoryLoading ? 'bg-[var(--color-primary)]/50 cursor-not-allowed' : 'bg-[var(--color-primary)] hover:bg-[var(--color-primary-dark)]'">
+          <svg v-if="!inventoryLoading" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          {{ inventoryLoading ? '查询中...' : '搜索' }}
+        </button>
+        <button @click="resetInventoryQuery" :disabled="inventoryLoading" class="h-9 px-4 rounded-lg text-sm font-medium text-gray-600 border border-gray-300 bg-white hover:bg-gray-50 transition-colors flex-shrink-0">重置</button>
+      </div>
+      <div class="overflow-x-auto border border-gray-200 rounded-lg relative">
+        <div v-if="inventoryLoading" class="absolute inset-0 bg-white/60 z-10 flex items-center justify-center rounded-lg">
+          <svg class="w-8 h-8 animate-spin text-[var(--color-primary)]" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="32" stroke-linecap="round" class="opacity-25"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        </div>
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50">
+          <tr>
+            <th class="px-3 py-3 text-center font-medium text-gray-600">仓库</th>
+            <th class="px-3 py-3 text-center font-medium text-gray-600">库位编码</th>
+            <th class="px-3 py-3 text-center font-medium text-gray-600">商品编码</th>
+            <th class="px-3 py-3 text-center font-medium text-gray-600">商品名称</th>
+            <th class="px-3 py-3 text-center font-medium text-gray-600">规格型号</th>
+            <th class="px-3 py-3 text-center font-medium text-gray-600">单位</th>
+            <th class="px-3 py-3 text-center font-medium text-gray-600">批次号</th>
+            <th class="px-3 py-3 text-center font-medium text-gray-600">在库数量</th>
+            <th class="px-3 py-3 text-center font-medium text-gray-600">冻结数量</th>
+            <th class="px-3 py-3 text-center font-medium text-gray-600">可用数量</th>
+            <th class="w-[140px] px-3 py-3 text-center font-medium text-gray-600">最后变动时间</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr v-for="row in inventoryList" :key="row.inventoryId" class="border-t border-gray-100 hover:bg-gray-50/50 transition-colors">
+            <td class="px-3 py-3 text-center">{{ row.warehouseName || '-' }}</td>
+            <td class="px-3 py-3 text-center text-gray-600">{{ row.locationCode || '-' }}</td>
+            <td class="px-3 py-3 text-center text-gray-600">{{ row.goodsCode || '-' }}</td>
+            <td class="px-3 py-3 text-center">{{ row.goodsName || '-' }}</td>
+            <td class="px-3 py-3 text-center text-gray-500">{{ row.spec || '-' }}</td>
+            <td class="px-3 py-3 text-center text-gray-500">{{ row.unit || '-' }}</td>
+            <!--无批次商品库存统一存空串, 展示为 --->
+            <td class="px-3 py-3 text-center text-gray-600">{{ row.batchNo || '-' }}</td>
+            <td class="px-3 py-3 text-center font-medium">{{ row.qty }}</td>
+            <td class="px-3 py-3 text-center" :class="row.frozenQty > 0 ? 'text-amber-600 font-medium' : 'text-gray-400'">{{ row.frozenQty }}</td>
+            <td class="px-3 py-3 text-center font-medium" :class="row.availableQty <= 0 ? 'text-red-500' : 'text-green-600'">{{ row.availableQty }}</td>
+            <td class="px-3 py-3 text-center text-gray-500 whitespace-nowrap">{{ row.updateTime }}</td>
+          </tr>
+          <tr v-if="inventoryList.length === 0"><td colspan="11" class="px-3 py-12 text-center text-gray-400">暂无数据</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <pagination :total="inventoryTotal" v-model:page="inventoryQuery.pageNum" v-model:limit="inventoryQuery.pageSize" @pagination="getInventoryList"/>
+    </Modal>
   </div>
 </template>
 
@@ -378,6 +441,7 @@ import {
   selectLocationList,
   updateLocation
 } from "@/api/wms/location.js";
+import {selectInventoryList} from "@/api/wms/inventory.js";
 import Pagination from "@/components/Pagination/index.vue";
 import {ElMessage, ElMessageBox} from "@/utils/toast.js";
 
@@ -809,6 +873,44 @@ const submitLocationForm = () => {
       getLocationList()
     })
   }
+}
+
+/*
+ * ==================== 库存明细弹窗 ====================
+ * 从仓库列表/左侧树(仓库/库区/库位)穿透查看对应维度的实时库存, 复用实时库存列表接口
+ */
+const inventoryOpen = ref(false)
+const inventoryTitle = ref('')
+const inventoryLoading = ref(false)
+const inventoryList = ref([])
+const inventoryTotal = ref(0)
+//过滤维度(warehouseId/areaId/locationId 至少一项有值, 打开弹窗时注入) + 商品关键词
+const inventoryQuery = ref({pageNum: 1, pageSize: 10, warehouseId: null, areaId: null, locationId: null, goodsKeyword: ''})
+
+const handleInventoryQuery = () => { inventoryQuery.value.pageNum = 1; getInventoryList() }
+const resetInventoryQuery = () => { inventoryQuery.value.goodsKeyword = ''; handleInventoryQuery() }
+
+const getInventoryList = () => {
+  inventoryLoading.value = true
+  selectInventoryList(inventoryQuery.value).then(res => {
+    inventoryList.value = res.rows
+    inventoryTotal.value = res.total
+  }).finally(() => { inventoryLoading.value = false })
+}
+
+//打开库存弹窗: scope = {warehouseId, areaId, locationId, title}, 未传的维度置 null 表示不按该维度过滤
+const handleShowInventory = (scope) => {
+  inventoryQuery.value = {
+    pageNum: 1,
+    pageSize: 10,
+    warehouseId: scope.warehouseId || null,
+    areaId: scope.areaId || null,
+    locationId: scope.locationId || null,
+    goodsKeyword: ''
+  }
+  inventoryTitle.value = '库存明细 - ' + scope.title
+  inventoryOpen.value = true
+  getInventoryList()
 }
 
 /*

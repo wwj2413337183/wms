@@ -75,4 +75,7 @@ public class Inventory {
     //商品关键词
     @TableField(exist = false)
     private String goodsKeyword;
+    //所属库区ID
+    @TableField(exist = false)
+    private Long areaId;
 }

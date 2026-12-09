@@ -66,17 +66,23 @@
         left join warehouse w on v.warehouse_id = w.warehouse_id
         left join location l on v.location_id = l.location_id
         <where>
-            <if test="Inventory.warehouseId != null">
+            <if test="inventory.locationId != null">
+                and v.location_id = #{inventory.locationId}
+            </if>
+            <if test="inventory.areaId != null">
+                and l.area_id = #{inventory.areaId}
+            </if>
+            <if test="inventory.warehouseId != null">
                 and v.warehouse_id = #{inventory.warehouseId}
             </if>
-            <if test="Inventory.locationCode != null and Inventory.locationCode != ''">
+            <if test="inventory.locationCode != null and inventory.locationCode != ''">
                 and l.location_code like concat('%', #{inventory.locationCode}, '%')
             </if>
-            <if test="Inventory.batchNo != null and Inventory.batchNo != ''">
+            <if test="inventory.batchNo != null and inventory.batchNo != ''">
                 and v.batch_no like concat('%', #{inventory.batchNo}, '%')
             </if>
             <!--商品关键词: 编码或名称任一匹配即命中-->
-            <if test="Inventory.goodsKeyword != null and Inventory.goodsKeyword != ''">
+            <if test="inventory.goodsKeyword != null and inventory.goodsKeyword != ''">
                 and (g.goods_code like concat('%', #{inventory.goodsKeyword}, '%')
                 or g.goods_name like concat('%', #{inventory.goodsKeyword}, '%'))
             </if>

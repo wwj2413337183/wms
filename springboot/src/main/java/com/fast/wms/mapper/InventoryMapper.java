@@ -35,5 +35,5 @@ public interface InventoryMapper extends BaseMapper<Inventory> {
      * @param inventory 查询条件
      * @return 分页结果
      */
-    Page<Inventory> selectInventoryList(@Param("page") Page<Inventory> page, @Param("Inventory")  Inventory inventory);
+    Page<Inventory> selectInventoryList(@Param("page") Page<Inventory> page, @Param("inventory")  Inventory inventory);
 }
