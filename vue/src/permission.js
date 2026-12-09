@@ -54,17 +54,11 @@ router.beforeEach((to, form, next) => {
             })
 
             //根据角色名称确定跳转路径
-            const userRoleName = res.data.roleName
             let redirectPath = to.path
             //如果是跟路径, 则根据角色名称跳转页面
             if (to.path === '/' || to.path === '/index' || to.path === '/user') {
-              if (userRoleName === 'admin') {
-                //管理员角色默认跳转到默认路径
-                redirectPath = '/index'
-              } else if (userRoleName === 'user') {
-                //普通用户跳转到用户前台路径
-                redirectPath = '/user/home'
-              }
+              //所有角色都跳转到首页
+              redirectPath = '/index'
             }
             //如果需要跳转到特定页面
             if (redirectPath !== to.path) {

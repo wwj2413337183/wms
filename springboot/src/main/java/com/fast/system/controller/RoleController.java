@@ -69,8 +69,8 @@ public class RoleController extends BaseController{
     @DeleteMapping("/deleteRoleByRoleIds/{roleIds}")
     public AjaxResult deleteRoleByRoleIds(@PathVariable Long[] roleIds) {
         for (Long roleId : roleIds) {
-            if (roleId == 1L || roleId == 2L) {
-                return error("超级管理员和普通用户是系统的核心角色, 不允许删除");
+            if (roleId == 1L || roleId == 3L || roleId == 4L) {
+                return error("超级管理员、仓管员和审核员是系统的核心角色, 不允许删除");
             }
         }
         return toAjax(roleService.deleteRoleByRoleIds(roleIds));

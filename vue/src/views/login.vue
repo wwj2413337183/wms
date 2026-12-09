@@ -15,10 +15,10 @@
           <div class="field-wrap" :class="{ 'field-error': errors.userName }">
             <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <input
-              v-model="loginForm.userName"
-              type="text"
-              placeholder="请输入用户名"
-              class="field-input"
+                v-model="loginForm.userName"
+                type="text"
+                placeholder="请输入用户名"
+                class="field-input"
             />
           </div>
           <p v-if="errors.userName" class="field-msg">{{ errors.userName }}</p>
@@ -30,10 +30,10 @@
           <div class="field-wrap" :class="{ 'field-error': errors.password }">
             <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
             <input
-              v-model="loginForm.password"
-              :type="showPwd ? 'text' : 'password'"
-              placeholder="请输入密码"
-              class="field-input"
+                v-model="loginForm.password"
+                :type="showPwd ? 'text' : 'password'"
+                placeholder="请输入密码"
+                class="field-input"
             />
             <button type="button" class="field-toggle" @click="showPwd = !showPwd">
               <svg v-if="!showPwd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -45,10 +45,10 @@
 
         <!-- 登录按钮 -->
         <button
-          type="submit"
-          :disabled="loading"
-          class="submit-btn"
-          :class="{ 'submit-loading': loading }"
+            type="submit"
+            :disabled="loading"
+            class="submit-btn"
+            :class="{ 'submit-loading': loading }"
         >
           <svg v-if="loading" class="spinner" viewBox="0 0 24 24" fill="none">
             <circle class="spinner-track" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
@@ -57,10 +57,10 @@
           {{ loading ? '登录中...' : '登 录' }}
         </button>
 
-        <div class="login-footer">
-          还没有账户？
-          <router-link to="/register" class="login-link">立即注册 →</router-link>
-        </div>
+        <!--        <div class="login-footer">-->
+        <!--          还没有账户？-->
+        <!--          <router-link to="/register" class="login-link">立即注册 →</router-link>-->
+        <!--        </div>-->
       </form>
     </div>
   </div>
