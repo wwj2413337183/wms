@@ -25,4 +25,12 @@ public class DashboardController extends BaseController {
         return success(dashboardService.selectDashboardStats());
     }
 
+    /**
+     * 出入库趋势
+     */
+    @GetMapping("/selectTrendList")
+    public AjaxResult selectTrendList(Integer days) {
+        return success(dashboardService.selectTrendList(days));
+    }
+
 }

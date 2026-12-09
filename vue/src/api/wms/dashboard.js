@@ -7,3 +7,12 @@ export function selectDashboardStats() {
         method: 'get'
     })
 }
+
+//出入库趋势(params: days=7或30, 近N天按天聚合的已入库/已出库数量与单量)
+export function selectTrendList(days) {
+    return request({
+        url: '/wms/dashboard/selectTrendList',
+        method: 'get',
+        params: { days }
+    })
+}

@@ -1,7 +1,11 @@
 package com.fast.wms.mapper;
 
 import com.fast.wms.domain.DashboardStats;
+import com.fast.wms.domain.DashboardTrend;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
 
 /**
  * 首页看板统计 Mapper
@@ -27,4 +31,10 @@ public interface DashboardMapper {
      * 其他待办: 待审核调整单数 + 进行中盘点单数
      */
     DashboardStats selectTodoStats();
+
+    /**
+     * 出入库趋势
+     */
+    List<DashboardTrend> selectTrendList(@Param("startDate") String startDate);
+
 }

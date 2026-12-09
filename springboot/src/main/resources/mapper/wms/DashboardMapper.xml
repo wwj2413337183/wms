@@ -22,6 +22,15 @@
         <result property="checkingCount" column="checking_count"/>
     </resultMap>
 
+    <!--出入库趋势结果映射-->
+    <resultMap id="DashboardTrendResult" type="DashboardTrend">
+        <result property="date" column="date"/>
+        <result property="inQty" column="in_qty"/>
+        <result property="inCount" column="in_count"/>
+        <result property="outQty" column="out_qty"/>
+        <result property="outCount" column="out_count"/>
+    </resultMap>
+
     <!--库存概况: 在库总数量 / 有库存SKU数 / 有存货库位数(仅统计 qty>0)-->
     <select id="selectInventoryStats" resultMap="DashboardStatsResult">
         select ifnull(sum(qty), 0) as total_qty,
@@ -55,6 +64,33 @@
     <select id="selectTodoStats" resultMap="DashboardStatsResult">
         select (select count(*) from stock_adjust where status = 1) as pending_adjust_count,
                (select count(*) from stock_check where status in (0, 1, 2)) as checking_count
+    </select>
+
+    <!--出入库趋势-->
+    <select id="selectTrendList" resultMap="DashboardTrendResult">
+        with recursive days as (
+            select date(#{startDate}) as date
+            union all
+            select d.date + interval 1 day from days d where d.date &lt; curdate()
+        ),
+                       in_stats as (select date(create_time) as date, count(*) as in_count, sum(total_qty) as in_qty
+                                    from stock_in
+                                    where status = 3
+                                      and create_time &gt;= #{startDate}
+                                    group by date(create_time)),
+                       out_stats as (select date(create_time) as date, count(*) as out_count, sum(total_qty) as out_qty
+                                     from stock_out
+                                     where status = 3
+                                       and create_time &gt;= #{startDate}
+                                     group by date(create_time))
+        select date_format(d.date, '%Y-%m-%d') as date,
+               ifnull(i.in_qty, 0)             as in_qty,
+               ifnull(i.in_count, 0)           as in_count,
+               ifnull(o.out_qty, 0)            as out_qty,
+               ifnull(o.out_count, 0)          as out_count
+        from days d
+                 left join in_stats i on i.date = d.date
+                 left join out_stats o on o.date = d.date
     </select>
 
 </mapper>

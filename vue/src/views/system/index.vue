@@ -90,6 +90,41 @@
       </div>
     </div>
 
+    <!-- 出入库趋势: ECharts 折线图, 支持 数量/单量 与 近7天/近30天 切换 -->
+    <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div>
+          <div class="font-semibold text-gray-800">出入库趋势</div>
+          <div class="text-xs text-gray-400 mt-0.5">已入库 / 已出库单据(按制单时间)</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <!--指标切换: 数据一次全取, 本地切换不重新请求-->
+          <div class="flex rounded-lg overflow-hidden border border-gray-200 text-xs">
+            <button v-for="m in trendModes" :key="m.value" @click="handleTrendModeChange(m.value)"
+                    class="h-8 px-3 transition-colors"
+                    :class="trendMode === m.value ? 'bg-[var(--color-primary)] text-white' : 'bg-white text-gray-600 hover:bg-gray-50'">
+              {{ m.label }}
+            </button>
+          </div>
+          <!--时间范围切换: 重新请求-->
+          <div class="flex rounded-lg overflow-hidden border border-gray-200 text-xs">
+            <button v-for="d in trendDayOptions" :key="d.value" @click="handleTrendDaysChange(d.value)"
+                    :disabled="trendLoading"
+                    class="h-8 px-3 transition-colors"
+                    :class="trendDays === d.value ? 'bg-[var(--color-primary)] text-white' : 'bg-white text-gray-600 hover:bg-gray-50'">
+              {{ d.label }}
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="relative">
+        <div v-if="trendLoading" class="absolute inset-0 bg-white/60 z-10 flex items-center justify-center rounded-lg">
+          <svg class="w-6 h-6 animate-spin text-[var(--color-primary)]" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="32" stroke-linecap="round" class="opacity-25"/><path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+        </div>
+        <div ref="chartRef" class="w-full" style="height: 320px"></div>
+      </div>
+    </div>
+
     <!-- 待办单据: 点击跳转对应列表处理 -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <button v-for="item in todoCards" :key="item.key" @click="handleTodoClick(item)"
@@ -108,20 +143,39 @@
 </template>
 
 <script setup>
-import {onMounted, ref} from "vue";
+import {onBeforeUnmount, onMounted, nextTick, ref} from "vue";
 import {useRouter} from "vue-router";
-import {selectDashboardStats} from "@/api/wms/dashboard.js";
+import * as echarts from "echarts";
+import {selectDashboardStats, selectTrendList} from "@/api/wms/dashboard.js";
 
 const router = useRouter()
 
 const loading = ref(false)
 const stats = ref(null)
 
+//==== 出入库趋势图 ====
+const trendDays = ref(7)      //时间范围: 7/30 天
+const trendMode = ref('qty')  //指标: qty 数量 / count 单量(数据一次全取, 本地切换)
+const trendLoading = ref(false)
+const trendData = ref([])
+const chartRef = ref(null)
+let chart = null              //echarts 实例(非响应式, 避免代理开销)
+let resizeObserver = null     //监听容器尺寸变化(含侧边栏展开收起), 比 window resize 更准
+
+const trendModes = [
+  {value: 'qty', label: '数量'},
+  {value: 'count', label: '单量'}
+]
+const trendDayOptions = [
+  {value: 7, label: '近7天'},
+  {value: 30, label: '近30天'}
+]
+
 //待办卡片: 对应各单据列表页路由, 点击直达处理
 const todoCards = [
-  {key: 'pendingInCount', label: '待审核入库单', path: '/stock/stockIn'},
-  {key: 'pendingOutCount', label: '待审核出库单', path: '/out/stockOut'},
-  {key: 'pendingAdjustCount', label: '待审核调整单', path: '/inv/stockAdjust'},
+  {key: 'pendingInCount', label: '待审核入库单', path: '/inbound/stockIn'},
+  {key: 'pendingOutCount', label: '待审核出库单', path: '/outbound/stockOut'},
+  {key: 'pendingAdjustCount', label: '待审核调整单', path: '/inventory/adjust'},
   {key: 'checkingCount', label: '进行中盘点单', path: '/check/stockCheck'}
 ]
 
@@ -139,5 +193,85 @@ const handleTodoClick = (item) => {
   router.push(item.path)
 }
 
-onMounted(getStats)
+//==== 出入库趋势图 ====
+const getTrend = () => {
+  trendLoading.value = true
+  selectTrendList(trendDays.value).then(res => {
+    trendData.value = res.data || []
+    //等 DOM 更新后再重绘, 兼容图表尚未初始化的时序(初始化完成后会兜底补绘)
+    nextTick(() => renderChart())
+  }).finally(() => { trendLoading.value = false })
+}
+
+//指标切换: 数据已在 trendData 里, 只重绘不请求
+const handleTrendModeChange = (mode) => {
+  if (trendMode.value === mode) return
+  trendMode.value = mode
+  renderChart()
+}
+
+//时间范围切换: 重新请求
+const handleTrendDaysChange = (days) => {
+  if (trendDays.value === days) return
+  trendDays.value = days
+  getTrend()
+}
+
+const renderChart = () => {
+  if (!chart) return
+  const isQty = trendMode.value === 'qty'
+  const inName = isQty ? '入库数量' : '入库单量'
+  const outName = isQty ? '出库数量' : '出库单量'
+  chart.setOption({
+    tooltip: {trigger: 'axis'},
+    legend: {data: [inName, outName], top: 0, itemWidth: 16, itemHeight: 8},
+    grid: {left: 8, right: 16, top: 36, bottom: 0, containLabel: true},
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: trendData.value.map(t => t.date),
+      //日期标签只展示 MM-dd, 长度不够时 echarts 自动抽稀
+      axisLabel: {formatter: value => value.slice(5)}
+    },
+    //单量模式下保证刻度为整数
+    yAxis: {type: 'value', minInterval: 1},
+    series: [
+      {
+        name: inName, type: 'line', smooth: true, symbol: 'circle', symbolSize: 6,
+        data: trendData.value.map(t => isQty ? t.inQty : t.inCount),
+        itemStyle: {color: '#22c55e'}, lineStyle: {color: '#22c55e', width: 2},
+        areaStyle: {color: 'rgba(34, 197, 94, 0.08)'}
+      },
+      {
+        name: outName, type: 'line', smooth: true, symbol: 'circle', symbolSize: 6,
+        data: trendData.value.map(t => isQty ? t.outQty : t.outCount),
+        itemStyle: {color: '#f59e0b'}, lineStyle: {color: '#f59e0b', width: 2},
+        areaStyle: {color: 'rgba(245, 158, 11, 0.08)'}
+      }
+    ]
+  })
+}
+
+onMounted(() => {
+  getStats()
+  //图表初始化放在 nextTick, 确保 DOM 已渲染; 初始化后补绘一次, 兜底请求先返回的情况
+  nextTick(() => {
+    chart = echarts.init(chartRef.value)
+    resizeObserver = new ResizeObserver(() => chart && chart.resize())
+    resizeObserver.observe(chartRef.value)
+    renderChart()
+  })
+  getTrend()
+})
+
+onBeforeUnmount(() => {
+  if (resizeObserver) {
+    resizeObserver.disconnect()
+    resizeObserver = null
+  }
+  if (chart) {
+    chart.dispose()
+    chart = null
+  }
+})
 </script>
