@@ -35,6 +35,27 @@
     <!--分页查询入库单列表(联表带出仓库名称与供应商/客户名称)-->
     <select id="selectStockInList" resultMap="StockInResult">
         <include refid="selectStockInVo"/>
+        <where>
+            <if test="stockIn.stockInNo != null and stockIn.stockInNo != ''">
+                and si.stock_in_no like concat('%', #{stockIn.stockInNo} ,'%')
+            </if>
+            <if test="stockIn.inType != null">
+                and si.in_type = #{stockIn.inType}
+            </if>
+            <if test="stockIn.status != null">
+                and si.status = #{stockIn.status}
+            </if>
+            <if test="stockIn.warehouseId != null">
+                and si.warehouse_id = #{stockIn.warehouseId}
+            </if>
+            <!--XML 里 < > 必须转义, 拼接当天 00:00:00 / 23:59:59 实现按日包含边界-->
+            <if test="stockIn.beginTime != null and stockIn.beginTime != ''">
+                and si.create_time &gt;= concat(#{stockIn.beginTime}, ' 00:00:00')
+            </if>
+            <if test="stockIn.endTime != null and stockIn.endTime != ''">
+                and si.create_time &lt;= concat(#{stockIn.endTime}, ' 23:59:59')
+            </if>
+        </where>
         order by si.stock_in_id desc
     </select>
 
